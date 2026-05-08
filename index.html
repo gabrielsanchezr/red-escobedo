@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Red Escobedo — Sistema de Academia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* ── ROOT & RESET ── */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+:root {
+  --rojo:    #CC0000;
+  --rojo2:   #990000;
+  --rojo3:   #FF2222;
+  --rojobg:  #FFF0F0;
+  --blanco:  #FFFFFF;
+  --gris1:   #F7F7F7;
+  --gris2:   #EBEBEB;
+  --gris3:   #C4C4C4;
+  --oscuro:  #1A1A1A;
+  --medio:   #555555;
+  --bdr:     0.5px solid #E0E0E0;
+  --cs: #1A7A3C; --csbg: #E3F5EA;
+  --cam: #8A5C00; --cambg: #FFF3D1;
+  --cr: #CC0000;  --crbg: #FFF0F0;
+  --ci: #185FA5;  --cibg: #E3EFFE;
+}
+html, body { height: 100%; overflow: hidden; }
+body { font-family: 'DM Sans', sans-serif; background: var(--gris1); color: var(--oscuro); font-size: 13px; }
+
+/* ── LOGIN ── */
+.login-screen { position: fixed; inset: 0; z-index: 999; display: flex; height: 100vh; }
+.login-visual { flex: 1; background: var(--rojo2); position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; padding: 48px; }
+.login-visual::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg width='80' height='80' viewBox='0 0 80 80' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23ffffff' fill-opacity='0.04'%3E%3Cpath d='M40 0l40 40-40 40L0 40z'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E") repeat;
+}
+.login-visual::after {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.1) 0%, rgba(0,0,0,0.55) 100%);
+}
+.login-brand { position: relative; z-index: 1; }
+.login-taeguk { font-size: 64px; margin-bottom: 16px; }
+.login-brand h1 { font-family: 'Bebas Neue', sans-serif; font-size: 56px; color: #fff; letter-spacing: 2px; line-height: 1; }
+.login-brand p { font-size: 12px; color: rgba(255,255,255,0.55); letter-spacing: 3px; text-transform: uppercase; margin-top: 8px; }
+.login-belt-bar {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 8px;
+  background: linear-gradient(180deg, #CC0000 0%, #FFD700 33%, #1A1A1A 66%, #CC0000 100%);
+}
+.login-form-side { width: 420px; flex-shrink: 0; background: var(--blanco); display: flex; flex-direction: column; justify-content: center; padding: 52px 44px; }
+.login-logo-wrap { display: flex; align-items: center; gap: 12px; margin-bottom: 40px; }
+.login-emblem { width: 42px; height: 42px; background: var(--rojo); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.login-logo-name { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; color: var(--oscuro); }
+.login-title { font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 1px; color: var(--oscuro); margin-bottom: 4px; }
+.login-sub { font-size: 12px; color: var(--medio); margin-bottom: 30px; }
+.login-fg { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.login-fg label { font-size: 10px; color: var(--medio); font-weight: 600; letter-spacing: .8px; text-transform: uppercase; }
+.login-fg input { padding: 10px 14px; border-radius: 8px; border: 1.5px solid var(--gris2); background: var(--gris1); font-size: 13px; color: var(--oscuro); font-family: 'DM Sans', sans-serif; outline: none; transition: .15s; }
+.login-fg input:focus { border-color: var(--rojo); background: #fff; }
+.login-btn { width: 100%; padding: 12px; border-radius: 8px; background: var(--rojo); color: #fff; border: none; font-family: 'Bebas Neue', sans-serif; font-size: 18px; letter-spacing: 2px; cursor: pointer; transition: .15s; margin-top: 8px; }
+.login-btn:hover { background: var(--rojo2); }
+.login-err { font-size: 11px; color: var(--cr); background: var(--crbg); padding: 8px 12px; border-radius: 8px; margin-top: 10px; display: none; border-left: 3px solid var(--rojo); }
+.login-err.show { display: block; }
+.login-footer { font-size: 10px; color: var(--gris3); margin-top: 28px; text-align: center; }
+
+/* ── LAYOUT ── */
+.shell  { display: flex; height: 100vh; }
+.main   { flex: 1; display: flex; flex-direction: column; overflow: hidden; min-width: 0; }
+.content{ flex: 1; overflow-y: auto; padding: 22px 26px; background: var(--gris1); }
+.page   { display: none; }
+.page.on{ display: block; }
+
+/* ── SIDEBAR ── */
+.sb { width: 220px; flex-shrink: 0; background: var(--oscuro); display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.sb::before {
+  content: '';
+  position: absolute; top: 0; left: 0; right: 0; height: 3px;
+  background: var(--rojo);
+}
+.sb-logo { padding: 26px 20px 18px; border-bottom: 0.5px solid rgba(255,255,255,0.06); }
+.sb-emblem { width: 40px; height: 40px; background: var(--rojo); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-size: 22px; margin-bottom: 12px; }
+.sb-name { font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 1px; color: #fff; line-height: 1; }
+.sb-tag  { font-size: 9px; color: rgba(255,255,255,0.25); letter-spacing: 2px; text-transform: uppercase; margin-top: 4px; }
+.sb-nav  { padding: 14px 10px; flex: 1; overflow-y: auto; }
+.nav-sec { font-size: 9px; color: rgba(255,255,255,0.2); letter-spacing: 2px; text-transform: uppercase; padding: 0 10px; margin: 14px 0 5px; }
+.ni { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 8px; cursor: pointer; color: rgba(255,255,255,0.4); font-size: 12px; margin-bottom: 1px; transition: .15s; user-select: none; }
+.ni:hover { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.8); }
+.ni.on    { background: rgba(204,0,0,0.2); color: var(--rojo3); border-left: 2px solid var(--rojo); }
+.ni svg   { width: 15px; height: 15px; flex-shrink: 0; }
+.ni .nbadge { margin-left: auto; background: var(--rojo); color: #fff; font-size: 9px; font-weight: 700; padding: 1px 6px; border-radius: 10px; line-height: 1.6; }
+.sb-foot { padding: 14px; border-top: 0.5px solid rgba(255,255,255,0.06); }
+.usr { display: flex; align-items: center; gap: 9px; }
+.ava { width: 32px; height: 32px; border-radius: 50%; background: rgba(204,0,0,0.25); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 600; color: var(--rojo3); }
+.usr-n { font-size: 11px; color: rgba(255,255,255,0.65); font-weight: 500; }
+.usr-r { font-size: 9px; color: rgba(255,255,255,0.25); }
+.logout-btn { margin-top: 8px; width: 100%; padding: 7px; border-radius: 6px; background: transparent; border: 0.5px solid rgba(255,255,255,0.1); color: rgba(255,255,255,0.3); font-size: 10px; cursor: pointer; font-family: 'DM Sans', sans-serif; transition: .15s; }
+.logout-btn:hover { background: rgba(255,255,255,0.05); color: rgba(255,255,255,0.6); }
+
+/* ── TOPBAR ── */
+.topbar { background: var(--blanco); border-bottom: var(--bdr); padding: 0 26px; height: 54px; display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; }
+.page-h { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; color: var(--oscuro); }
+.tb-r   { display: flex; align-items: center; gap: 8px; }
+.chip   { font-size: 10px; color: var(--medio); background: var(--gris1); padding: 4px 12px; border-radius: 20px; border: var(--bdr); }
+.btn    { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border-radius: 7px; font-size: 11px; font-weight: 600; cursor: pointer; border: none; font-family: 'DM Sans', sans-serif; transition: .15s; }
+.btn-p  { background: var(--rojo); color: #fff; }
+.btn-p:hover { background: var(--rojo2); }
+.btn-o  { background: transparent; color: var(--oscuro); border: 1.5px solid var(--gris2); }
+.btn-o:hover { background: var(--gris1); }
+
+/* ── STAT CARDS ── */
+.stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 12px; margin-bottom: 20px; }
+.sc { background: var(--blanco); border-radius: 10px; border: var(--bdr); padding: 16px; }
+.sc-lbl { font-size: 10px; color: var(--medio); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 8px; }
+.sc-val { font-family: 'Bebas Neue', sans-serif; font-size: 36px; color: var(--oscuro); line-height: 1; letter-spacing: 1px; }
+.sc-sub { font-size: 10px; color: var(--medio); margin-top: 3px; }
+.sc-accent { border-top: 3px solid var(--rojo); }
+.pill   { display: inline-block; padding: 2px 7px; border-radius: 10px; font-size: 9px; font-weight: 600; margin-top: 4px; }
+.p-g  { background: var(--csbg);  color: var(--cs); }
+.p-a  { background: var(--cambg); color: var(--cam); }
+.p-r  { background: var(--crbg);  color: var(--cr); }
+.p-b  { background: var(--cibg);  color: var(--ci); }
+
+/* ── PANELS ── */
+.two    { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; }
+.panel  { background: var(--blanco); border-radius: 10px; border: var(--bdr); padding: 16px; }
+.panel-h{ font-size: 11px; font-weight: 600; color: var(--oscuro); margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+.panel-lnk { font-size: 10px; color: var(--medio); cursor: pointer; text-decoration: underline; }
+
+/* Activity feed */
+.act    { display: flex; align-items: flex-start; gap: 8px; padding: 7px 0; border-bottom: var(--bdr); }
+.act:last-child { border-bottom: none; }
+.dot    { width: 6px; height: 6px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; }
+.act-txt{ font-size: 11px; color: var(--oscuro); line-height: 1.4; }
+.act-t  { font-size: 10px; color: var(--gris3); margin-top: 1px; }
+
+/* ── TABLE ── */
+.tw  { background: var(--blanco); border-radius: 10px; border: var(--bdr); overflow: hidden; margin-bottom: 20px; }
+table{ width: 100%; border-collapse: collapse; font-size: 11px; }
+thead th { background: var(--gris1); padding: 9px 14px; text-align: left; font-size: 9px; letter-spacing: 1px; text-transform: uppercase; color: var(--medio); font-weight: 700; border-bottom: var(--bdr); white-space: nowrap; }
+tbody td { padding: 10px 14px; border-bottom: var(--bdr); color: var(--oscuro); }
+tbody tr:last-child td { border-bottom: none; }
+tbody tr:hover { background: var(--gris1); }
+.bdg { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 9px; font-weight: 700; white-space: nowrap; }
+.bdg-ok   { background: var(--csbg);  color: var(--cs); }
+.bdg-pend { background: var(--cambg); color: var(--cam); }
+.bdg-off  { background: var(--crbg);  color: var(--cr); }
+.bdg-in   { background: var(--cibg);  color: var(--ci); }
+
+/* Section title */
+.st { font-size: 11px; font-weight: 700; color: var(--oscuro); margin-bottom: 10px; display: flex; align-items: center; justify-content: space-between; }
+.sl { font-size: 10px; color: var(--medio); cursor: pointer; text-decoration: underline; font-weight: 400; }
+
+/* ── FILTERS ── */
+.filters { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; }
+.fb { padding: 5px 12px; border-radius: 20px; border: 1.5px solid var(--gris2); background: transparent; font-size: 11px; color: var(--medio); cursor: pointer; font-family: 'DM Sans', sans-serif; transition: .15s; }
+.fb.on { background: var(--rojo); color: #fff; border-color: var(--rojo); }
+.fb:hover:not(.on) { background: var(--gris1); }
+
+/* ── MODAL ── */
+.mo { display: none; position: fixed; inset: 0; background: rgba(0,0,0,.45); z-index: 200; align-items: center; justify-content: center; }
+.mo.open { display: flex; }
+.mbox { background: var(--blanco); border-radius: 12px; padding: 28px; width: 500px; max-width: 96vw; max-height: 92vh; overflow-y: auto; }
+.mh { font-family: 'Bebas Neue', sans-serif; font-size: 22px; letter-spacing: 1px; color: var(--oscuro); margin-bottom: 20px; }
+.mh-red { color: var(--rojo); }
+.fr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.fg { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
+.fg label { font-size: 9px; color: var(--medio); font-weight: 700; letter-spacing: .8px; text-transform: uppercase; }
+.fg input, .fg select, .fg textarea {
+  padding: 8px 11px; border-radius: 7px; border: 1.5px solid var(--gris2); background: var(--gris1);
+  font-size: 12px; color: var(--oscuro); font-family: 'DM Sans', sans-serif; outline: none; width: 100%; transition: .15s;
+}
+.fg input:focus, .fg select:focus, .fg textarea:focus { border-color: var(--rojo); background: #fff; }
+.fg textarea { resize: vertical; min-height: 64px; }
+.ma { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; padding-top: 14px; border-top: var(--bdr); }
+.btn-ghost { background: transparent; color: var(--medio); border: none; cursor: pointer; font-size: 12px; padding: 7px 14px; border-radius: 7px; font-family: 'DM Sans', sans-serif; }
+.btn-ghost:hover { background: var(--gris1); }
+
+/* ── EMPTY STATE ── */
+.empty { text-align: center; padding: 48px 24px; color: var(--gris3); }
+.empty-icon { font-size: 36px; margin-bottom: 10px; }
+.empty p { font-size: 12px; }
+
+/* ── ACTION LINKS ── */
+.accion-link { font-size: 10px; color: var(--ci); cursor: pointer; font-weight: 600; margin-right: 8px; }
+.accion-link:hover { text-decoration: underline; }
+.accion-del { color: var(--cr); }
+
+/* ── CINTURON BADGE ── */
+.belt { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+.belt-blanco { background: #fff; border: 1px solid #ccc; }
+.belt-amarillo { background: #FFD700; }
+.belt-verde { background: #2E8B57; }
+.belt-azul { background: #1565C0; }
+.belt-rojo { background: #CC0000; }
+.belt-negro { background: #1A1A1A; }
+
+/* ── TOPBAR DB STATUS ── */
+.db-status { display: flex; align-items: center; gap: 5px; font-size: 10px; }
+.db-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--gris3); }
+.db-dot.on { background: #2E8B57; }
+.db-dot.off { background: var(--rojo); }
+
+/* ── SUPABASE CONFIG BANNER ── */
+.sb-config { background: #FFF8E1; border: 1px solid #FFD600; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; font-size: 11px; color: #7A5C00; display: flex; align-items: center; gap: 8px; }
+.sb-config strong { color: var(--oscuro); }
+
+/* ── DASHBOARD BELT RANK BARS ── */
+.rank-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rank-label { font-size: 11px; color: var(--oscuro); width: 100px; flex-shrink: 0; display: flex; align-items: center; }
+.rank-track { flex: 1; height: 6px; background: var(--gris2); border-radius: 10px; }
+.rank-fill  { height: 6px; border-radius: 10px; }
+.rank-count { font-size: 10px; color: var(--medio); width: 30px; text-align: right; }
+</style>
+</head>
+<body>
+
+<!-- ══ LOGIN ══ -->
+<div class="login-screen" id="login-screen">
+  <div class="login-visual">
+    <div class="login-belt-bar"></div>
+    <div class="login-brand">
+      <div class="login-taeguk">🥋</div>
+      <h1>RED<br>ESCOBEDO</h1>
+      <p>Academia de Tae Kwon Do · Sistema Interno</p>
+    </div>
+  </div>
+  <div class="login-form-side">
+    <div class="login-logo-wrap">
+      <div class="login-emblem">🥋</div>
+      <div class="login-logo-name">RED ESCOBEDO</div>
+    </div>
+    <div class="login-title">Acceso al Sistema</div>
+    <div class="login-sub">Solo personal autorizado de la academia</div>
+    <div class="login-fg">
+      <label>Correo electrónico</label>
+      <input type="email" id="l-email" placeholder="maestro@redescobedo.mx">
+    </div>
+    <div class="login-fg">
+      <label>Contraseña</label>
+      <input type="password" id="l-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">ENTRAR</button>
+    <div class="login-err" id="login-err">Correo o contraseña incorrectos.</div>
+    <div class="login-footer">Sistema interno · Red Escobedo TKD</div>
+  </div>
+</div>
+
+<!-- ══ APP ══ -->
+<div class="shell" id="app-shell" style="display:none">
+
+  <!-- SIDEBAR -->
+  <div class="sb">
+    <div class="sb-logo">
+      <div class="sb-emblem">🥋</div>
+      <div class="sb-name">RED ESCOBEDO</div>
+      <div class="sb-tag">Tae Kwon Do · Sistema</div>
+    </div>
+    <nav class="sb-nav">
+      <div class="nav-sec">Principal</div>
+      <div class="ni on" onclick="nav('dash',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Dashboard
+      </div>
+      <div class="nav-sec">Academia</div>
+      <div class="ni" onclick="nav('estudiantes',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+        Estudiantes
+        <span class="nbadge" id="badge-estudiantes">0</span>
+      </div>
+      <div class="ni" onclick="nav('cinturones',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16v4a2 2 0 01-2 2H6a2 2 0 01-2-2V6z"/><path d="M8 12v6m8-6v6"/><path d="M6 18h12"/></svg>
+        Grados / Cinturones
+      </div>
+      <div class="nav-sec">Finanzas</div>
+      <div class="ni" onclick="nav('pagos',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+        Mensualidades
+        <span class="nbadge" id="badge-pagos">0</span>
+      </div>
+      <div class="ni" onclick="nav('pagos',this);switchPagoTab('examenes',document.querySelectorAll('.ptab')[1])">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        Exámenes
+        <span class="nbadge" id="badge-examenes">0</span>
+      </div>
+      <div class="ni" onclick="nav('pagos',this);switchPagoTab('torneos',document.querySelectorAll('.ptab')[2])">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 21h8m-4-4v4M5 3h14l-1.5 9H6.5L5 3zm3 9a4 4 0 008 0"/></svg>
+        Torneos
+        <span class="nbadge" id="badge-torneos">0</span>
+      </div>
+      <div class="nav-sec">Configuración</div>
+      <div class="ni" onclick="nav('config',this)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-2 2 2 2 0 01-2-2v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 01-2-2 2 2 0 012-2h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 012-2 2 2 0 012 2v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 012 2 2 2 0 01-2 2h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+        Configuración
+      </div>
+    </nav>
+    <div class="sb-foot">
+      <div class="usr">
+        <div class="ava" id="sb-ava">M</div>
+        <div>
+          <div class="usr-n" id="sb-nombre">Maestro</div>
+          <div class="usr-r">Administrador</div>
+        </div>
+      </div>
+      <button class="logout-btn" onclick="doLogout()">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+    <div class="topbar">
+      <div class="page-h" id="topbar-title">Dashboard</div>
+      <div class="tb-r">
+        <div class="db-status">
+          <div class="db-dot" id="db-dot"></div>
+          <span id="db-label" style="color:var(--gris3)">Sin conectar</span>
+        </div>
+        <button class="btn btn-p" id="btn-accion" onclick="accionPrincipal()">+ Nuevo Estudiante</button>
+      </div>
+    </div>
+    <div class="content">
+
+      <!-- ══ DASHBOARD ══ -->
+      <div class="page on" id="p-dash">
+        <div id="config-banner" class="sb-config" style="display:none">
+          ⚙️ <span><strong>Configura Supabase:</strong> Ve a <strong>Configuración</strong> en el menú para ingresar tu URL y clave de API.</span>
+        </div>
+        <div class="stats">
+          <div class="sc sc-accent">
+            <div class="sc-lbl">Estudiantes Activos</div>
+            <div class="sc-val" id="d-total">—</div>
+            <div class="sc-sub">alumnos registrados</div>
+          </div>
+          <div class="sc">
+            <div class="sc-lbl">Pagos Este Mes</div>
+            <div class="sc-val" id="d-pagos-mes">—</div>
+            <div class="sc-sub">cobrados</div>
+          </div>
+          <div class="sc">
+            <div class="sc-lbl">Pagos Pendientes</div>
+            <div class="sc-val" id="d-pendientes">—</div>
+            <div class="sc-sub" style="color:var(--cr)">requieren atención</div>
+          </div>
+          <div class="sc">
+            <div class="sc-lbl">Recaudado (Mes)</div>
+            <div class="sc-val" id="d-monto">—</div>
+            <div class="sc-sub">ingresos</div>
+          </div>
+        </div>
+
+        <div class="two">
+          <div class="panel">
+            <div class="panel-h">Distribución por Grado</div>
+            <div id="rank-bars">
+              <div style="text-align:center;color:var(--gris3);font-size:11px;padding:20px">Cargando...</div>
+            </div>
+          </div>
+          <div class="panel">
+            <div class="panel-h">Actividad Reciente</div>
+            <div id="actividad-feed">
+              <div style="text-align:center;color:var(--gris3);font-size:11px;padding:20px">Sin actividad reciente</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="st">
+          Pagos Pendientes
+          <span class="sl" onclick="nav('pagos',document.querySelector('.ni:nth-child(6))'))">Ver todos →</span>
+        </div>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>Estudiante</th><th>Mes</th><th>Monto</th><th>Estado</th></tr>
+            </thead>
+            <tbody id="tbody-dash-pagos">
+              <tr><td colspan="4" style="text-align:center;color:var(--gris3);padding:24px">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ ESTUDIANTES ══ -->
+      <div class="page" id="p-estudiantes">
+        <div class="filters">
+          <div class="fb on" onclick="filtrarEst('todos',this)">Todos</div>
+          <div class="fb" onclick="filtrarEst('activo',this)">Activos</div>
+          <div class="fb" onclick="filtrarEst('inactivo',this)">Inactivos</div>
+        </div>
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Nombre</th><th>Edad</th><th>Cinturón</th><th>Teléfono / Tutor</th><th>Mensualidad</th><th>Estado</th><th>Acción</th></tr>
+            </thead>
+            <tbody id="tbody-estudiantes">
+              <tr><td colspan="8" style="text-align:center;color:var(--gris3);padding:24px">Cargando estudiantes...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ CINTURONES ══ -->
+      <div class="page" id="p-cinturones">
+        <div class="tw">
+          <table>
+            <thead>
+              <tr><th>Grado</th><th>Cinturón</th><th>Nombre Grado</th><th>Estudiantes</th></tr>
+            </thead>
+            <tbody id="tbody-cinturones">
+              <tr><td colspan="4" style="text-align:center;color:var(--gris3);padding:24px">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- ══ PAGOS ══ -->
+      <div class="page" id="p-pagos">
+        <!-- Sub-tabs -->
+        <div class="pagos-tabs" style="display:flex;gap:0;margin-bottom:16px;border-bottom:2px solid var(--gris2);">
+          <div class="ptab on" onclick="switchPagoTab('mensualidades',this)" style="padding:8px 18px;font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid var(--rojo);color:var(--rojo);margin-bottom:-2px;">📅 Mensualidades</div>
+          <div class="ptab" onclick="switchPagoTab('examenes',this)" style="padding:8px 18px;font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:var(--medio);margin-bottom:-2px;">🥋 Exámenes</div>
+          <div class="ptab" onclick="switchPagoTab('torneos',this)" style="padding:8px 18px;font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:var(--medio);margin-bottom:-2px;">🏆 Torneos</div>
+          <div class="ptab" onclick="switchPagoTab('todos',this)" style="padding:8px 18px;font-size:12px;font-weight:600;cursor:pointer;border-bottom:2px solid transparent;color:var(--medio);margin-bottom:-2px;">🗂 Todos</div>
+        </div>
+
+        <!-- ── MENSUALIDADES ── -->
+        <div id="tab-mensualidades">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+            <div style="font-size:11px;color:var(--medio);font-weight:600;">Año:</div>
+            <select id="mens-year" onchange="renderMensualidades()" style="padding:5px 10px;border-radius:7px;border:1.5px solid var(--gris2);background:var(--gris1);font-size:12px;font-family:'DM Sans',sans-serif;outline:none;">
+              <option>2024</option><option selected>2025</option><option>2026</option>
+            </select>
+            <div style="font-size:11px;color:var(--medio);font-weight:600;margin-left:8px;">Alumno:</div>
+            <select id="mens-alumno" onchange="renderMensualidades()" style="padding:5px 10px;border-radius:7px;border:1.5px solid var(--gris2);background:var(--gris1);font-size:12px;font-family:'DM Sans',sans-serif;outline:none;max-width:200px;">
+              <option value="">Todos</option>
+            </select>
+            <button class="btn btn-p" onclick="abrirModalPagoTipo('mensualidad')" style="margin-left:auto;">+ Registrar Mensualidad</button>
+          </div>
+
+          <!-- Grid anual 12 meses -->
+          <div class="tw" style="margin-bottom:16px;">
+            <div style="padding:14px 16px;border-bottom:var(--bdr);font-size:11px;font-weight:700;color:var(--oscuro);">Vista Anual — Mensualidades por Mes</div>
+            <div id="mens-grid" style="padding:14px 16px;">
+              <div style="text-align:center;color:var(--gris3);padding:20px;font-size:11px;">Cargando...</div>
+            </div>
+          </div>
+
+          <!-- Tabla detalle mensualidades -->
+          <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+            <div class="fb on" onclick="filtrarPagosTabla('mensualidad','todos',this)">Todos</div>
+            <div class="fb" onclick="filtrarPagosTabla('mensualidad','pagado',this)">Pagados</div>
+            <div class="fb" onclick="filtrarPagosTabla('mensualidad','pendiente',this)">Pendientes</div>
+            <div class="fb" onclick="filtrarPagosTabla('mensualidad','vencido',this)">Vencidos</div>
+          </div>
+          <div class="tw">
+            <table>
+              <thead><tr><th>#</th><th>Estudiante</th><th>Mes</th><th>Monto</th><th>Método</th><th>Fecha Pago</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody id="tbody-mensualidades">
+                <tr><td colspan="8" style="text-align:center;color:var(--gris3);padding:24px">Cargando...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ── EXAMENES ── -->
+        <div id="tab-examenes" style="display:none;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+            <div style="font-size:11px;color:var(--medio);font-weight:600;">Estado:</div>
+            <div class="fb on" onclick="filtrarPagosTabla('examen','todos',this)">Todos</div>
+            <div class="fb" onclick="filtrarPagosTabla('examen','pagado',this)">Pagados</div>
+            <div class="fb" onclick="filtrarPagosTabla('examen','pendiente',this)">Pendientes</div>
+            <button class="btn btn-p" onclick="abrirModalPagoTipo('examen')" style="margin-left:auto;">+ Registrar Examen</button>
+          </div>
+          <div class="tw">
+            <table>
+              <thead><tr><th>#</th><th>Estudiante</th><th>Concepto</th><th>Cinturón Objetivo</th><th>Monto</th><th>Fecha</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody id="tbody-examenes">
+                <tr><td colspan="8" style="text-align:center;color:var(--gris3);padding:24px">Cargando exámenes...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ── TORNEOS ── -->
+        <div id="tab-torneos" style="display:none;">
+          <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap;">
+            <div class="fb on" onclick="filtrarPagosTabla('torneo','todos',this)">Todos</div>
+            <div class="fb" onclick="filtrarPagosTabla('torneo','pagado',this)">Pagados</div>
+            <div class="fb" onclick="filtrarPagosTabla('torneo','pendiente',this)">Pendientes</div>
+            <button class="btn btn-p" onclick="abrirModalPagoTipo('torneo')" style="margin-left:auto;">+ Registrar Torneo</button>
+          </div>
+          <div class="tw">
+            <table>
+              <thead><tr><th>#</th><th>Estudiante</th><th>Torneo</th><th>Categoría</th><th>Monto</th><th>Fecha</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody id="tbody-torneos">
+                <tr><td colspan="8" style="text-align:center;color:var(--gris3);padding:24px">Cargando torneos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ── TODOS ── -->
+        <div id="tab-todos" style="display:none;">
+          <div style="display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+            <div class="fb on" onclick="filtrarPagos('todos',this)">Todos</div>
+            <div class="fb" onclick="filtrarPagos('pagado',this)">Pagados</div>
+            <div class="fb" onclick="filtrarPagos('pendiente',this)">Pendientes</div>
+            <div class="fb" onclick="filtrarPagos('vencido',this)">Vencidos</div>
+          </div>
+          <div class="tw">
+            <table>
+              <thead><tr><th>#</th><th>Estudiante</th><th>Tipo</th><th>Concepto</th><th>Monto</th><th>Método</th><th>Fecha</th><th>Estado</th><th>Acción</th></tr></thead>
+              <tbody id="tbody-pagos">
+                <tr><td colspan="9" style="text-align:center;color:var(--gris3);padding:24px">Cargando pagos...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- ══ CONFIG SUPABASE ══ -->
+      <div class="page" id="p-config">
+        <div class="panel" style="max-width:540px">
+          <div class="panel-h" style="font-size:14px;font-family:'Bebas Neue';letter-spacing:1px">⚙️ Conexión a Supabase</div>
+          <div class="fg">
+            <label>URL del Proyecto</label>
+            <input type="text" id="cfg-url" placeholder="https://xxxx.supabase.co">
+            <span style="font-size:9px;color:var(--gris3);margin-top:2px;">Project Settings → API → Project URL</span>
+          </div>
+          <div class="fg">
+            <label>Anon Public Key</label>
+            <input type="text" id="cfg-key" placeholder="eyJhbGciOiJIUzI1NiIsInR...">
+            <span style="font-size:9px;color:var(--gris3);margin-top:2px;">Project Settings → API → anon public</span>
+          </div>
+          <div class="ma" style="justify-content:flex-start; margin-top:8px;">
+            <button class="btn btn-p" onclick="guardarConfig()">Guardar y Conectar</button>
+            <button class="btn btn-o" onclick="probarConexion()">Probar Conexión</button>
+          </div>
+          <div id="cfg-msg" style="margin-top:12px;font-size:11px;display:none;"></div>
+        </div>
+
+        <div class="panel" style="max-width:540px;margin-top:14px;">
+          <div class="panel-h" style="font-size:14px;font-family:'Bebas Neue';letter-spacing:1px">📋 Tablas necesarias en Supabase</div>
+          <p style="font-size:11px;color:var(--medio);margin-bottom:12px;">Ejecuta este SQL en el <strong>SQL Editor</strong> de tu proyecto Supabase:</p>
+          <pre id="sql-code" style="background:var(--oscuro);color:#aaffaa;padding:16px;border-radius:8px;font-size:10px;overflow-x:auto;line-height:1.6;white-space:pre-wrap;">-- TABLA: estudiantes
+CREATE TABLE IF NOT EXISTS estudiantes (
+  id          BIGSERIAL PRIMARY KEY,
+  nombre      TEXT NOT NULL,
+  apellido    TEXT NOT NULL,
+  edad        INT,
+  cinturon    TEXT DEFAULT 'Blanco',
+  telefono    TEXT,
+  tutor       TEXT,
+  email       TEXT,
+  mensualidad NUMERIC DEFAULT 350,
+  estado      TEXT DEFAULT 'activo',
+  fecha_inicio DATE DEFAULT CURRENT_DATE,
+  notas       TEXT,
+  created_at  TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- TABLA: pagos
+CREATE TABLE IF NOT EXISTS pagos (
+  id              BIGSERIAL PRIMARY KEY,
+  estudiante_id   BIGINT REFERENCES estudiantes(id),
+  concepto        TEXT NOT NULL,
+  monto           NUMERIC NOT NULL,
+  metodo          TEXT DEFAULT 'Efectivo',
+  estado          TEXT DEFAULT 'pendiente',
+  fecha_pago      DATE,
+  mes_corresponde TEXT,
+  notas           TEXT,
+  created_at      TIMESTAMPTZ DEFAULT NOW()
+);
+
+-- Habilitar RLS (luego configura políticas)
+ALTER TABLE estudiantes ENABLE ROW LEVEL SECURITY;
+ALTER TABLE pagos ENABLE ROW LEVEL SECURITY;
+
+-- Política temporal (solo para desarrollo - ajusta en producción)
+CREATE POLICY "Allow all" ON estudiantes FOR ALL USING (true);
+CREATE POLICY "Allow all" ON pagos FOR ALL USING (true);</pre>
+          <button class="btn btn-o" style="margin-top:10px" onclick="copiarSQL()">📋 Copiar SQL</button>
+        </div>
+      </div>
+
+    </div><!-- /content -->
+  </div><!-- /main -->
+</div><!-- /app-shell -->
+
+<!-- ══ MODAL: NUEVO / EDITAR ESTUDIANTE ══ -->
+<div class="mo" id="m-estudiante">
+  <div class="mbox">
+    <input type="hidden" id="e-id" value="">
+    <div class="mh" id="m-est-titulo">Nuevo <span class="mh-red">Estudiante</span></div>
+    <div style="font-size:9px;color:var(--medio);font-weight:700;letter-spacing:1.2px;text-transform:uppercase;margin-bottom:10px;padding-bottom:6px;border-bottom:var(--bdr);">👤 Datos Personales</div>
+    <div class="fr">
+      <div class="fg"><label>Nombre(s)</label><input type="text" id="e-nombre" placeholder="Nombre(s)"></div>
+      <div class="fg"><label>Apellido(s)</label><input type="text" id="e-apellido" placeholder="Apellido(s)"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Edad</label><input type="number" id="e-edad" placeholder="Años" min="3" max="80"></div>
+      <div class="fg">
+        <label>Cinturón Actual</label>
+        <select id="e-cinturon">
+          <option>Blanco</option>
+          <option>Amarillo Avanzado</option>
+          <option>Amarillo</option>
+          <option>Naranja</option>
+          <option>Verde</option>
+          <option>Verde Avanzado</option>
+          <option>Azul</option>
+          <option>Azul Avanzado</option>
+          <option>Marrón</option>
+          <option>Rojo</option>
+          <option>Rojo Negro</option>
+          <option>Negro</option>
+          <option>Negro 2do Dan</option>
+          <option>Negro 3er Dan</option>
+        </select>
+      </div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Teléfono</label><input type="tel" id="e-tel" placeholder="81-XXXX-XXXX"></div>
+      <div class="fg"><label>Nombre del Tutor</label><input type="text" id="e-tutor" placeholder="Si es menor de edad"></div>
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Correo</label><input type="email" id="e-email" placeholder="correo@ejemplo.com"></div>
+      <div class="fg"><label>Mensualidad ($)</label><input type="number" id="e-mensualidad" value="350"></div>
+    </div>
+    <div class="fg">
+      <label>Fecha de Inicio</label>
+      <input type="date" id="e-inicio">
+    </div>
+    <div class="fr">
+      <div class="fg"><label>Notas</label><textarea id="e-notas" placeholder="Observaciones del alumno..."></textarea></div>
+      <div class="fg">
+        <label>Estado</label>
+        <select id="e-estado">
+          <option value="activo">Activo</option>
+          <option value="inactivo">Inactivo</option>
+        </select>
+      </div>
+    </div>
+    <div class="ma">
+      <button class="btn-ghost" onclick="closeModal('m-estudiante');limpiarFormEst()">Cancelar</button>
+      <button class="btn btn-p" id="btn-guardar-est" onclick="guardarEstudiante()">Registrar Estudiante</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ MODAL: NUEVO PAGO (MENSUALIDAD/EXAMEN/TORNEO) ══ -->
+<div class="mo" id="m-pago">
+  <div class="mbox" style="width:480px">
+    <div class="mh">Registrar <span class="mh-red" id="m-pago-titulo">Pago</span></div>
+    <input type="hidden" id="p-tipo" value="mensualidad">
+    <div class="fg">
+      <label>Estudiante</label>
+      <select id="p-est-id"></select>
+    </div>
+
+    <!-- Mensualidad fields -->
+    <div id="fields-mensualidad">
+      <div class="fr">
+        <div class="fg">
+          <label>Mes</label>
+          <select id="p-mes">
+            <option value="01">Enero</option><option value="02">Febrero</option>
+            <option value="03">Marzo</option><option value="04">Abril</option>
+            <option value="05">Mayo</option><option value="06">Junio</option>
+            <option value="07">Julio</option><option value="08">Agosto</option>
+            <option value="09">Septiembre</option><option value="10">Octubre</option>
+            <option value="11">Noviembre</option><option value="12">Diciembre</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Año</label>
+          <select id="p-anio">
+            <option>2024</option><option selected>2025</option><option>2026</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <!-- Examen fields -->
+    <div id="fields-examen" style="display:none">
+      <div class="fr">
+        <div class="fg">
+          <label>Cinturón que va a examinar</label>
+          <select id="p-cinturon-examen">
+            <option>Amarillo Avanzado</option><option>Amarillo</option><option>Naranja</option>
+            <option>Verde</option><option>Verde Avanzado</option><option>Azul</option>
+            <option>Azul Avanzado</option><option>Marrón</option><option>Rojo</option>
+            <option>Rojo Negro</option><option>Negro</option><option>Negro 2do Dan</option><option>Negro 3er Dan</option>
+          </select>
+        </div>
+        <div class="fg">
+          <label>Fecha del Examen</label>
+          <input type="date" id="p-fecha-examen">
+        </div>
+      </div>
+    </div>
+
+    <!-- Torneo fields -->
+    <div id="fields-torneo" style="display:none">
+      <div class="fr">
+        <div class="fg">
+          <label>Nombre del Torneo</label>
+          <input type="text" id="p-torneo-nombre" placeholder="Ej: Torneo Regional 2025">
+        </div>
+        <div class="fg">
+          <label>Categoría</label>
+          <input type="text" id="p-torneo-cat" placeholder="Ej: Infantil, Juvenil, Libre">
+        </div>
+      </div>
+      <div class="fg">
+        <label>Fecha del Torneo</label>
+        <input type="date" id="p-fecha-torneo">
+      </div>
+    </div>
+
+    <div class="fr">
+      <div class="fg">
+        <label>Monto ($)</label>
+        <input type="number" id="p-monto" placeholder="350">
+      </div>
+      <div class="fg">
+        <label>Método de Pago</label>
+        <select id="p-metodo">
+          <option>Efectivo</option><option>Transferencia</option>
+          <option>Tarjeta</option><option>CoDi / SPEI</option>
+        </select>
+      </div>
+    </div>
+    <div class="fr">
+      <div class="fg">
+        <label>Estado</label>
+        <select id="p-estado">
+          <option value="pagado">Pagado</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="vencido">Vencido</option>
+        </select>
+      </div>
+      <div class="fg">
+        <label>Fecha de Pago</label>
+        <input type="date" id="p-fecha">
+      </div>
+    </div>
+    <div class="fg"><label>Notas</label><textarea id="p-notas" placeholder="Observaciones..."></textarea></div>
+    <div class="ma">
+      <button class="btn-ghost" onclick="closeModal('m-pago')">Cancelar</button>
+      <button class="btn btn-p" onclick="guardarPago()">Registrar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ════════════════════════════════
+   SUPABASE
+═══════════════════════════════════ */
+let sb = null;
+
+const SB_URL = 'https://zxpwumrvnggxokwerevn.supabase.co';
+const SB_KEY = 'sb_publishable_83Arek2KHYA6fuZokTqA4w_YYvY1wr8';
+
+function initSupabase() {
+  const url = SB_URL;
+  const key = SB_KEY;
+  try {
+    sb = supabase.createClient(url, key);
+    setDbStatus(true);
+    return true;
+  } catch(e) {
+    setDbStatus(false);
+    return false;
+  }
+}
+
+function setDbStatus(ok) {
+  const dot = document.getElementById('db-dot');
+  const lbl = document.getElementById('db-label');
+  dot.className = 'db-dot ' + (ok ? 'on' : 'off');
+  lbl.textContent = ok ? 'Supabase conectado' : 'Sin conectar';
+  lbl.style.color = ok ? 'var(--cs)' : 'var(--gris3)';
+}
+
+/* ════════════════════════════════
+   CONFIG
+═══════════════════════════════════ */
+function guardarConfig() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) { showCfgMsg('Ingresa URL y clave.', false); return; }
+  if (initSupabase()) {
+    showCfgMsg('✅ Conectado correctamente. Recargando...', true);
+    document.getElementById('config-banner').style.display = 'none';
+    setTimeout(() => cargarTodo(), 800);
+  }
+}
+
+async function probarConexion() {
+  const url = document.getElementById('cfg-url').value.trim();
+  const key = document.getElementById('cfg-key').value.trim();
+  if (!url || !key) { showCfgMsg('Ingresa URL y clave primero.', false); return; }
+  try {
+    const testClient = supabase.createClient(url, key);
+    const { error } = await testClient.from('estudiantes').select('id').limit(1);
+    if (error) throw error;
+    showCfgMsg('✅ Conexión exitosa con Supabase.', true);
+  } catch(e) {
+    showCfgMsg('❌ Error: ' + (e.message || 'No se pudo conectar. Verifica URL/clave y que la tabla exista.'), false);
+  }
+}
+
+function showCfgMsg(msg, ok) {
+  const el = document.getElementById('cfg-msg');
+  el.textContent = msg;
+  el.style.display = 'block';
+  el.style.color = ok ? 'var(--cs)' : 'var(--cr)';
+  el.style.background = ok ? 'var(--csbg)' : 'var(--crbg)';
+  el.style.padding = '8px 12px';
+  el.style.borderRadius = '7px';
+}
+
+function copiarSQL() {
+  navigator.clipboard.writeText(document.getElementById('sql-code').textContent);
+  alert('SQL copiado al portapapeles ✅');
+}
+
+/* ════════════════════════════════
+   LOGIN
+═══════════════════════════════════ */
+async function doLogin() {
+  const email = document.getElementById('l-email').value.trim();
+  const pass  = document.getElementById('l-pass').value;
+  const err   = document.getElementById('login-err');
+  err.classList.remove('show');
+
+  // Si Supabase está configurado, usar auth real
+  if (sb) {
+    try {
+      const { data, error } = await sb.auth.signInWithPassword({ email, password: pass });
+      if (error) throw error;
+      mostrarApp(email);
+    } catch(e) {
+      err.textContent = e.message || 'Correo o contraseña incorrectos.';
+      err.classList.add('show');
+    }
+    return;
+  }
+
+  // Demo sin Supabase
+  if (email && pass.length >= 4) {
+    mostrarApp(email);
+  } else {
+    err.classList.add('show');
+  }
+}
+
+function mostrarApp(email) {
+  document.getElementById('login-screen').style.display = 'none';
+  document.getElementById('app-shell').style.display = 'flex';
+  const inicial = email.charAt(0).toUpperCase();
+  document.getElementById('sb-ava').textContent = inicial;
+  document.getElementById('sb-nombre').textContent = email.split('@')[0];
+  initSupabase();
+  cargarTodo();
+}
+
+async function doLogout() {
+  if (sb) await sb.auth.signOut();
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('app-shell').style.display = 'none';
+}
+
+/* ════════════════════════════════
+   NAVEGACIÓN
+═══════════════════════════════════ */
+const PAGE_TITLES = {
+  dash: 'Dashboard',
+  estudiantes: 'Estudiantes',
+  cinturones: 'Grados & Cinturones',
+  pagos: 'Pagos',
+  config: 'Configuración'
+};
+const BTN_LABELS = {
+  dash: null,
+  estudiantes: '+ Nuevo Estudiante',
+  cinturones: null,
+  pagos: '+ Registrar Pago',
+  config: null
+};
+
+function nav(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('on'));
+  document.querySelectorAll('.ni').forEach(n => n.classList.remove('on'));
+  document.getElementById('p-' + id).classList.add('on');
+  if (el) el.classList.add('on');
+  document.getElementById('topbar-title').textContent = PAGE_TITLES[id] || id;
+  const btn = document.getElementById('btn-accion');
+  if (BTN_LABELS[id]) {
+    btn.textContent = BTN_LABELS[id];
+    btn.style.display = '';
+  } else {
+    btn.style.display = 'none';
+  }
+}
+
+function accionPrincipal() {
+  const active = document.querySelector('.page.on');
+  if (!active) return;
+  if (active.id === 'p-estudiantes') openModal('m-estudiante');
+  if (active.id === 'p-pagos') abrirModalPago();
+  if (active.id === 'p-dash') openModal('m-estudiante');
+}
+
+/* ════════════════════════════════
+   MODALS
+═══════════════════════════════════ */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+document.addEventListener('click', e => {
+  document.querySelectorAll('.mo.open').forEach(m => {
+    if (e.target === m) m.classList.remove('open');
+  });
+});
+
+/* ════════════════════════════════
+   CARGAR TODO
+═══════════════════════════════════ */
+async function cargarTodo() {
+  await Promise.all([ cargarEstudiantes(), cargarPagos() ]);
+  actualizarDashboard();
+  cargarCinturones();
+}
+
+/* ════════════════════════════════
+   ESTUDIANTES
+═══════════════════════════════════ */
+let estudiantesData = [];
+
+async function cargarEstudiantes() {
+  if (!sb) {
+    estudiantesData = DEMO_ESTUDIANTES;
+    renderEstudiantes();
+    return;
+  }
+  const { data, error } = await sb.from('estudiantes').select('*').order('created_at', { ascending: false });
+  if (error) { console.error(error); return; }
+  estudiantesData = data || [];
+  renderEstudiantes();
+}
+
+function renderEstudiantes() {
+  const tbody = document.getElementById('tbody-estudiantes');
+  document.getElementById('badge-estudiantes').textContent = estudiantesData.filter(e => e.estado === 'activo').length;
+
+  if (!estudiantesData.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><div class="empty-icon">🥋</div><p>No hay estudiantes registrados aún.<br>¡Agrega el primero!</p></div></td></tr>`;
+    return;
+  }
+
+  tbody.innerHTML = estudiantesData.map((e, i) => `
+    <tr data-estado="${e.estado || 'activo'}">
+      <td style="color:var(--gris3)">${i+1}</td>
+      <td><strong>${e.nombre} ${e.apellido}</strong></td>
+      <td>${e.edad || '—'}</td>
+      <td>${beltBadge(e.cinturon || 'Blanco')}</td>
+      <td>${e.tutor ? `<span style="font-size:10px;color:var(--gris3)">Tutor: </span>${e.tutor}` : (e.telefono || '—')}</td>
+      <td>$${e.mensualidad || 350}</td>
+      <td><span class="bdg ${e.estado === 'activo' ? 'bdg-ok' : 'bdg-off'}">${e.estado || 'activo'}</span></td>
+      <td>
+        <span class="accion-link" onclick="registrarPagoEst(${e.id},'${e.nombre} ${e.apellido}',${e.mensualidad||350})">💳 Pago</span>
+        <span class="accion-link" onclick="editarEstudiante(${e.id})" style="color:var(--ci)">✏️ Editar</span>
+        <span class="accion-link accion-del" onclick="eliminarEstudiante(${e.id})">✕</span>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function beltBadge(cinturon) {
+  const colores = {
+    'Blanco': '#E0E0E0', 'Amarillo Avanzado': '#ffe066',
+    'Amarillo': '#FFD700', 'Naranja': '#FF8C00',
+    'Verde': '#2E8B57', 'Verde Avanzado': '#1a6b3a',
+    'Azul': '#1565C0', 'Azul Avanzado': '#0d3d7a',
+    'Marrón': '#7B4A2D', 'Rojo': '#CC0000',
+    'Rojo Negro': '#880000', 'Negro': '#1A1A1A',
+    'Negro 2do Dan': '#111111', 'Negro 3er Dan': '#000000'
+  };
+  const color = colores[cinturon] || '#ccc';
+  const border = cinturon === 'Blanco' ? 'border:1px solid #ccc;' : '';
+  return `<span style="display:inline-flex;align-items:center;gap:5px"><span style="display:inline-block;width:14px;height:8px;border-radius:2px;background:${color};${border}flex-shrink:0"></span>${cinturon}</span>`;
+}
+
+function filtrarEst(estado, btn) {
+  document.querySelectorAll('#p-estudiantes .fb').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('#tbody-estudiantes tr').forEach(fila => {
+    if (estado === 'todos') { fila.style.display = ''; return; }
+    fila.style.display = (fila.dataset.estado === estado) ? '' : 'none';
+  });
+}
+
+async function guardarEstudiante() {
+  const nombre = document.getElementById('e-nombre').value.trim();
+  const apellido = document.getElementById('e-apellido').value.trim();
+  if (!nombre || !apellido) { alert('Nombre y apellido son requeridos.'); return; }
+
+  const editId = document.getElementById('e-id').value;
+  const esEdicion = !!editId;
+
+  const datos = {
+    nombre, apellido,
+    edad: parseInt(document.getElementById('e-edad').value) || null,
+    cinturon: document.getElementById('e-cinturon').value,
+    telefono: document.getElementById('e-tel').value.trim(),
+    tutor: document.getElementById('e-tutor').value.trim(),
+    email: document.getElementById('e-email').value.trim(),
+    mensualidad: parseFloat(document.getElementById('e-mensualidad').value) || 350,
+    fecha_inicio: document.getElementById('e-inicio').value || new Date().toISOString().slice(0,10),
+    notas: document.getElementById('e-notas').value.trim(),
+    estado: document.getElementById('e-estado').value || 'activo'
+  };
+
+  if (esEdicion) {
+    // MODO EDITAR
+    if (sb) {
+      const { error } = await sb.from('estudiantes').update(datos).eq('id', editId);
+      if (error) { alert('Error al actualizar: ' + error.message); return; }
+    } else {
+      const idx = DEMO_ESTUDIANTES.findIndex(e => e.id == editId);
+      if (idx > -1) Object.assign(DEMO_ESTUDIANTES[idx], datos);
+    }
+    agregarActividad(`Estudiante actualizado: ${nombre} ${apellido}`);
+  } else {
+    // MODO NUEVO
+    if (sb) {
+      const { error } = await sb.from('estudiantes').insert([datos]);
+      if (error) { alert('Error al guardar: ' + error.message); return; }
+    } else {
+      datos.id = Date.now();
+      DEMO_ESTUDIANTES.unshift(datos);
+    }
+    agregarActividad(`Nuevo estudiante: ${nombre} ${apellido}`);
+  }
+
+  closeModal('m-estudiante');
+  limpiarFormEst();
+  await cargarEstudiantes();
+  actualizarDashboard();
+}
+
+function editarEstudiante(id) {
+  const e = estudiantesData.find(x => x.id == id);
+  if (!e) return;
+
+  // Cambiar modal a modo edición
+  document.getElementById('e-id').value = e.id;
+  document.getElementById('m-est-titulo').innerHTML = 'Editar <span class="mh-red">Estudiante</span>';
+  document.getElementById('btn-guardar-est').textContent = 'Guardar Cambios';
+
+  // Llenar campos
+  document.getElementById('e-nombre').value = e.nombre || '';
+  document.getElementById('e-apellido').value = e.apellido || '';
+  document.getElementById('e-edad').value = e.edad || '';
+  document.getElementById('e-cinturon').value = e.cinturon || 'Blanco';
+  document.getElementById('e-tel').value = e.telefono || '';
+  document.getElementById('e-tutor').value = e.tutor || '';
+  document.getElementById('e-email').value = e.email || '';
+  document.getElementById('e-mensualidad').value = e.mensualidad || 350;
+  document.getElementById('e-inicio').value = e.fecha_inicio || '';
+  document.getElementById('e-notas').value = e.notas || '';
+  document.getElementById('e-estado').value = e.estado || 'activo';
+
+  openModal('m-estudiante');
+}
+
+function limpiarFormEst() {
+  document.getElementById('e-id').value = '';
+  document.getElementById('m-est-titulo').innerHTML = 'Nuevo <span class="mh-red">Estudiante</span>';
+  document.getElementById('btn-guardar-est').textContent = 'Registrar Estudiante';
+  ['e-nombre','e-apellido','e-edad','e-tel','e-tutor','e-email','e-notas'].forEach(id => {
+    document.getElementById(id).value = '';
+  });
+  document.getElementById('e-mensualidad').value = '350';
+  document.getElementById('e-cinturon').value = 'Blanco';
+  document.getElementById('e-estado').value = 'activo';
+  document.getElementById('e-inicio').value = '';
+}
+
+async function eliminarEstudiante(id) {
+  if (!confirm('¿Eliminar este estudiante?')) return;
+  if (sb) {
+    const { error } = await sb.from('estudiantes').delete().eq('id', id);
+    if (error) { alert('Error: ' + error.message); return; }
+  } else {
+    const idx = DEMO_ESTUDIANTES.findIndex(e => e.id === id);
+    if (idx > -1) DEMO_ESTUDIANTES.splice(idx, 1);
+  }
+  await cargarEstudiantes();
+  actualizarDashboard();
+}
+
+/* ════════════════════════════════
+   PAGOS — TABS
+═══════════════════════════════════ */
+let pagoTabActual = 'mensualidades';
+
+function switchPagoTab(tab, el) {
+  pagoTabActual = tab;
+  document.querySelectorAll('.ptab').forEach(t => {
+    t.style.borderBottomColor = 'transparent';
+    t.style.color = 'var(--medio)';
+  });
+  if (el) { el.style.borderBottomColor = 'var(--rojo)'; el.style.color = 'var(--rojo)'; }
+  ['mensualidades','examenes','torneos','todos'].forEach(t => {
+    const el2 = document.getElementById('tab-' + t);
+    if (el2) el2.style.display = (t === tab) ? '' : 'none';
+  });
+  if (tab === 'mensualidades') renderMensualidades();
+  if (tab === 'examenes') renderExamenes();
+  if (tab === 'torneos') renderTorneos();
+  if (tab === 'todos') renderPagos();
+}
+
+/* ════════════════════════════════
+   PAGOS DATA
+═══════════════════════════════════ */
+let pagosData = [];
+let examenesData = [];
+let torneosData = [];
+
+async function cargarPagos() {
+  if (!sb) {
+    pagosData = DEMO_PAGOS;
+    examenesData = DEMO_EXAMENES;
+    torneosData = DEMO_TORNEOS;
+    renderPagos();
+    renderMensualidades();
+    renderExamenes();
+    renderTorneos();
+    poblarFiltroAlumnos();
+    return;
+  }
+  const [rp, re, rt] = await Promise.all([
+    sb.from('pagos').select('*, estudiantes(nombre,apellido)').order('created_at',{ascending:false}),
+    sb.from('examenes').select('*, estudiantes(nombre,apellido)').order('created_at',{ascending:false}),
+    sb.from('torneos').select('*, estudiantes(nombre,apellido)').order('created_at',{ascending:false})
+  ]);
+  pagosData = rp.data || [];
+  examenesData = re.data || [];
+  torneosData = rt.data || [];
+  renderPagos();
+  renderMensualidades();
+  renderExamenes();
+  renderTorneos();
+  poblarFiltroAlumnos();
+}
+
+/* ─── Poblar select alumno mensualidades ─── */
+function poblarFiltroAlumnos() {
+  const sel = document.getElementById('mens-alumno');
+  if (!sel) return;
+  const prev = sel.value;
+  sel.innerHTML = '<option value="">Todos</option>' +
+    estudiantesData.map(e => `<option value="${e.id}">${e.nombre} ${e.apellido}</option>`).join('');
+  if (prev) sel.value = prev;
+}
+
+/* ─── MENSUALIDADES GRID ─── */
+const MESES = ['Enero','Febrero','Marzo','Abril','Mayo','Junio','Julio','Agosto','Septiembre','Octubre','Noviembre','Diciembre'];
+
+function renderMensualidades() {
+  const year = document.getElementById('mens-year')?.value || '2025';
+  const alumnoId = document.getElementById('mens-alumno')?.value || '';
+
+  // Grid anual
+  const grid = document.getElementById('mens-grid');
+  if (grid) {
+    const cols = MESES.map((mes, idx) => {
+      const mesStr = String(idx+1).padStart(2,'0');
+      const prefijo = `${year}-${mesStr}`;
+      let pagosMes = pagosData.filter(p => (p.mes_corresponde || p.fecha_pago || '').startsWith(prefijo));
+      if (alumnoId) pagosMes = pagosMes.filter(p => String(p.estudiante_id) === String(alumnoId));
+      const total = pagosMes.reduce((s,p) => s + parseFloat(p.monto||0), 0);
+      const pagados = pagosMes.filter(p => p.estado === 'pagado').length;
+      const pendientes = pagosMes.filter(p => p.estado === 'pendiente' || p.estado === 'vencido').length;
+      let color = 'var(--gris2)'; let txtColor = 'var(--gris3)';
+      if (pagados > 0 && pendientes === 0) { color = 'var(--csbg)'; txtColor = 'var(--cs)'; }
+      else if (pendientes > 0) { color = 'var(--cambg)'; txtColor = 'var(--cam)'; }
+      return `<div style="background:${color};border-radius:8px;padding:10px 8px;text-align:center;cursor:pointer;transition:.15s" onclick="filtrarMesMensualidades('${prefijo}')">
+        <div style="font-size:10px;font-weight:700;color:${txtColor};letter-spacing:.5px">${mes.toUpperCase().slice(0,3)}</div>
+        <div style="font-family:'Bebas Neue';font-size:18px;color:${txtColor};line-height:1.2">${total > 0 ? '$'+total.toLocaleString('es-MX') : '—'}</div>
+        <div style="font-size:9px;color:${txtColor};">${pagados} pag · ${pendientes} pend</div>
+      </div>`;
+    });
+    grid.innerHTML = `<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px;">${cols.join('')}</div>
+      <div style="display:flex;gap:16px;margin-top:10px;font-size:10px;color:var(--medio);">
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--csbg);border-radius:2px;margin-right:4px;"></span>Al corriente</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--cambg);border-radius:2px;margin-right:4px;"></span>Con pendientes</span>
+        <span><span style="display:inline-block;width:10px;height:10px;background:var(--gris2);border-radius:2px;margin-right:4px;"></span>Sin movimientos</span>
+      </div>`;
+  }
+
+  // Tabla detalle
+  let filtrados = pagosData;
+  if (alumnoId) filtrados = filtrados.filter(p => String(p.estudiante_id) === String(alumnoId));
+  // Solo mostrar año seleccionado si hay filtro
+  filtrados = filtrados.filter(p => {
+    const ref = p.mes_corresponde || p.fecha_pago || '';
+    return ref.startsWith(year);
+  });
+
+  const tbody = document.getElementById('tbody-mensualidades');
+  if (!tbody) return;
+  if (!filtrados.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;color:var(--gris3);padding:24px">Sin mensualidades para este período.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = filtrados.map((p, i) => {
+    const nombre = p.estudiantes ? `${p.estudiantes.nombre} ${p.estudiantes.apellido}` : getNombreEst(p.estudiante_id);
+    const estadoCls = { pagado:'bdg-ok', pendiente:'bdg-pend', vencido:'bdg-off' }[p.estado] || 'bdg-pend';
+    return `<tr data-estado="${p.estado}">
+      <td style="color:var(--gris3)">${i+1}</td>
+      <td><strong>${nombre}</strong></td>
+      <td>${p.concepto || p.mes_corresponde || '—'}</td>
+      <td><strong>$${p.monto}</strong></td>
+      <td>${p.metodo||'Efectivo'}</td>
+      <td>${p.fecha_pago||'—'}</td>
+      <td><span class="bdg ${estadoCls}">${p.estado}</span></td>
+      <td>
+        ${p.estado !== 'pagado' ? `<span class="accion-link" onclick="marcarPagado(${p.id})">✓ Pagado</span>` : ''}
+        <span class="accion-link accion-del" onclick="eliminarPago(${p.id})">✕</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+function filtrarMesMensualidades(prefijo) {
+  // Filtra tabla detalle al mes clicado
+  document.querySelectorAll('#tbody-mensualidades tr').forEach(tr => {
+    // re-render no disponible directo; simplemente usamos highlight
+  });
+}
+
+function filtrarPagosTabla(tipo, estado, btn) {
+  let tbodyId = tipo === 'mensualidad' ? 'tbody-mensualidades' : tipo === 'examen' ? 'tbody-examenes' : 'tbody-torneos';
+  const parentFb = btn.closest('div[style]') || btn.parentNode;
+  parentFb.querySelectorAll('.fb').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll(`#${tbodyId} tr`).forEach(tr => {
+    tr.style.display = (estado === 'todos' || tr.dataset.estado === estado) ? '' : 'none';
+  });
+}
+
+/* ─── EXAMENES ─── */
+function renderExamenes() {
+  const tbody = document.getElementById('tbody-examenes');
+  document.getElementById('badge-examenes').textContent = examenesData.filter(e => e.estado === 'pendiente').length || 0;
+  if (!examenesData.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><div class="empty-icon">🥋</div><p>No hay exámenes registrados.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = examenesData.map((e,i) => {
+    const nombre = e.estudiantes ? `${e.estudiantes.nombre} ${e.estudiantes.apellido}` : getNombreEst(e.estudiante_id);
+    const estadoCls = { pagado:'bdg-ok', pendiente:'bdg-pend', vencido:'bdg-off' }[e.estado] || 'bdg-pend';
+    return `<tr data-estado="${e.estado}">
+      <td style="color:var(--gris3)">${i+1}</td>
+      <td><strong>${nombre}</strong></td>
+      <td>${e.concepto||'Examen de grado'}</td>
+      <td>${e.cinturon_objetivo ? beltBadge(e.cinturon_objetivo) : '—'}</td>
+      <td><strong>$${e.monto}</strong></td>
+      <td>${e.fecha_pago||e.fecha_evento||'—'}</td>
+      <td><span class="bdg ${estadoCls}">${e.estado}</span></td>
+      <td>
+        ${e.estado !== 'pagado' ? `<span class="accion-link" onclick="marcarExamenPagado(${e.id})">✓ Pagado</span>` : ''}
+        <span class="accion-link accion-del" onclick="eliminarExamen(${e.id})">✕</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ─── TORNEOS ─── */
+function renderTorneos() {
+  const tbody = document.getElementById('tbody-torneos');
+  document.getElementById('badge-torneos').textContent = torneosData.filter(t => t.estado === 'pendiente').length || 0;
+  if (!torneosData.length) {
+    tbody.innerHTML = `<tr><td colspan="8"><div class="empty"><div class="empty-icon">🏆</div><p>No hay torneos registrados.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = torneosData.map((t,i) => {
+    const nombre = t.estudiantes ? `${t.estudiantes.nombre} ${t.estudiantes.apellido}` : getNombreEst(t.estudiante_id);
+    const estadoCls = { pagado:'bdg-ok', pendiente:'bdg-pend', vencido:'bdg-off' }[t.estado] || 'bdg-pend';
+    return `<tr data-estado="${t.estado}">
+      <td style="color:var(--gris3)">${i+1}</td>
+      <td><strong>${nombre}</strong></td>
+      <td>${t.nombre_torneo||t.concepto||'—'}</td>
+      <td>${t.categoria||'—'}</td>
+      <td><strong>$${t.monto}</strong></td>
+      <td>${t.fecha_pago||t.fecha_evento||'—'}</td>
+      <td><span class="bdg ${estadoCls}">${t.estado}</span></td>
+      <td>
+        ${t.estado !== 'pagado' ? `<span class="accion-link" onclick="marcarTorneoPagado(${t.id})">✓ Pagado</span>` : ''}
+        <span class="accion-link accion-del" onclick="eliminarTorneo(${t.id})">✕</span>
+      </td>
+    </tr>`;
+  }).join('');
+}
+
+/* ─── RENDER TODOS ─── */
+function renderPagos() {
+  const tbody = document.getElementById('tbody-pagos');
+  const pendientes = pagosData.filter(p => p.estado === 'pendiente' || p.estado === 'vencido').length;
+  document.getElementById('badge-pagos').textContent = pendientes || 0;
+  if (!tbody) return;
+
+  const todos = [
+    ...pagosData.map(p => ({...p, _tipo:'Mensualidad'})),
+    ...examenesData.map(e => ({...e, _tipo:'Examen'})),
+    ...torneosData.map(t => ({...t, _tipo:'Torneo'}))
+  ].sort((a,b) => new Date(b.created_at||0) - new Date(a.created_at||0));
+
+  if (!todos.length) {
+    tbody.innerHTML = `<tr><td colspan="9"><div class="empty"><div class="empty-icon">💳</div><p>No hay pagos registrados.</p></div></td></tr>`;
+    return;
+  }
+  tbody.innerHTML = todos.map((p,i) => {
+    const nombre = p.estudiantes ? `${p.estudiantes.nombre} ${p.estudiantes.apellido}` : getNombreEst(p.estudiante_id);
+    const estadoCls = { pagado:'bdg-ok', pendiente:'bdg-pend', vencido:'bdg-off' }[p.estado] || 'bdg-pend';
+    const tipoBdg = p._tipo === 'Mensualidad' ? 'bdg-in' : p._tipo === 'Examen' ? 'bdg-pend' : 'bdg-ok';
+    return `<tr data-estado="${p.estado}">
+      <td style="color:var(--gris3)">${i+1}</td>
+      <td><strong>${nombre}</strong></td>
+      <td><span class="bdg ${tipoBdg}">${p._tipo}</span></td>
+      <td>${p.concepto||p.nombre_torneo||'—'}</td>
+      <td><strong>$${p.monto}</strong></td>
+      <td>${p.metodo||'Efectivo'}</td>
+      <td>${p.fecha_pago||p.fecha_evento||'—'}</td>
+      <td><span class="bdg ${estadoCls}">${p.estado}</span></td>
+      <td><span class="accion-link accion-del" onclick="eliminarPago(${p.id})">✕</span></td>
+    </tr>`;
+  }).join('');
+}
+
+function getNombreEst(id) {
+  const e = estudiantesData.find(x => x.id == id);
+  return e ? `${e.nombre} ${e.apellido}` : `ID ${id}`;
+}
+
+function filtrarPagos(estado, btn) {
+  document.querySelectorAll('#tab-todos .fb').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  document.querySelectorAll('#tbody-pagos tr').forEach(fila => {
+    if (estado === 'todos') { fila.style.display = ''; return; }
+    fila.style.display = fila.dataset.estado === estado ? '' : 'none';
+  });
+}
+
+/* ─── MODAL OPEN ─── */
+function abrirModalPago() { abrirModalPagoTipo('mensualidad'); }
+
+function abrirModalPagoTipo(tipo) {
+  document.getElementById('p-tipo').value = tipo;
+  const titulos = { mensualidad:'Mensualidad', examen:'Examen', torneo:'Torneo' };
+  document.getElementById('m-pago-titulo').textContent = titulos[tipo] || 'Pago';
+  ['mensualidad','examen','torneo'].forEach(t => {
+    document.getElementById('fields-'+t).style.display = (t === tipo) ? '' : 'none';
+  });
+  const sel = document.getElementById('p-est-id');
+  sel.innerHTML = estudiantesData.map(e => `<option value="${e.id}">${e.nombre} ${e.apellido}</option>`).join('');
+  document.getElementById('p-fecha').value = new Date().toISOString().slice(0,10);
+  // Set current month
+  const now = new Date();
+  const mesEl = document.getElementById('p-mes');
+  if (mesEl) mesEl.value = String(now.getMonth()+1).padStart(2,'0');
+  openModal('m-pago');
+}
+
+function registrarPagoEst(id, nombre, monto) {
+  abrirModalPagoTipo('mensualidad');
+  document.getElementById('p-est-id').value = id;
+  document.getElementById('p-monto').value = monto;
+}
+
+/* ─── GUARDAR ─── */
+async function guardarPago() {
+  const tipo = document.getElementById('p-tipo').value;
+  const estId = document.getElementById('p-est-id').value;
+  const monto = parseFloat(document.getElementById('p-monto').value);
+  if (!estId || !monto) { alert('Completa todos los campos requeridos.'); return; }
+
+  if (tipo === 'mensualidad') {
+    const mes = document.getElementById('p-mes').value;
+    const anio = document.getElementById('p-anio').value;
+    const mesNombre = MESES[parseInt(mes)-1];
+    const datos = {
+      estudiante_id: parseInt(estId),
+      concepto: `Mensualidad ${mesNombre} ${anio}`,
+      mes_corresponde: `${anio}-${mes}`,
+      monto, metodo: document.getElementById('p-metodo').value,
+      estado: document.getElementById('p-estado').value,
+      fecha_pago: document.getElementById('p-fecha').value || null,
+      notas: document.getElementById('p-notas').value.trim()
+    };
+    if (sb) {
+      const { error } = await sb.from('pagos').insert([datos]);
+      if (error) { alert('Error: ' + error.message); return; }
+    } else {
+      datos.id = Date.now();
+      DEMO_PAGOS.unshift(datos);
+    }
+    agregarActividad(`Mensualidad registrada: ${datos.concepto} — $${monto}`);
+
+  } else if (tipo === 'examen') {
+    const datos = {
+      estudiante_id: parseInt(estId),
+      concepto: `Examen ${document.getElementById('p-cinturon-examen').value}`,
+      cinturon_objetivo: document.getElementById('p-cinturon-examen').value,
+      monto, metodo: document.getElementById('p-metodo').value,
+      estado: document.getElementById('p-estado').value,
+      fecha_pago: document.getElementById('p-fecha').value || null,
+      fecha_evento: document.getElementById('p-fecha-examen').value || null,
+      notas: document.getElementById('p-notas').value.trim()
+    };
+    if (sb) {
+      const { error } = await sb.from('examenes').insert([datos]);
+      if (error) { alert('Error: ' + error.message); return; }
+    } else {
+      datos.id = Date.now();
+      DEMO_EXAMENES.unshift(datos);
+    }
+    agregarActividad(`Examen registrado: ${datos.concepto} — $${monto}`);
+
+  } else if (tipo === 'torneo') {
+    const datos = {
+      estudiante_id: parseInt(estId),
+      nombre_torneo: document.getElementById('p-torneo-nombre').value.trim(),
+      concepto: document.getElementById('p-torneo-nombre').value.trim(),
+      categoria: document.getElementById('p-torneo-cat').value.trim(),
+      monto, metodo: document.getElementById('p-metodo').value,
+      estado: document.getElementById('p-estado').value,
+      fecha_pago: document.getElementById('p-fecha').value || null,
+      fecha_evento: document.getElementById('p-fecha-torneo').value || null,
+      notas: document.getElementById('p-notas').value.trim()
+    };
+    if (sb) {
+      const { error } = await sb.from('torneos').insert([datos]);
+      if (error) { alert('Error: ' + error.message); return; }
+    } else {
+      datos.id = Date.now();
+      DEMO_TORNEOS.unshift(datos);
+    }
+    agregarActividad(`Torneo registrado: ${datos.nombre_torneo} — $${monto}`);
+  }
+
+  closeModal('m-pago');
+  await cargarPagos();
+  actualizarDashboard();
+}
+
+/* ─── MARCAR PAGADO ─── */
+async function marcarPagado(id) {
+  const hoy = new Date().toISOString().slice(0,10);
+  if (sb) {
+    const { error } = await sb.from('pagos').update({ estado:'pagado', fecha_pago:hoy }).eq('id',id);
+    if (error) { alert('Error: '+error.message); return; }
+  } else {
+    const p = DEMO_PAGOS.find(x => x.id === id);
+    if (p) { p.estado='pagado'; p.fecha_pago=hoy; }
+  }
+  await cargarPagos(); actualizarDashboard();
+}
+
+async function marcarExamenPagado(id) {
+  const hoy = new Date().toISOString().slice(0,10);
+  if (sb) {
+    await sb.from('examenes').update({ estado:'pagado', fecha_pago:hoy }).eq('id',id);
+  } else {
+    const p = DEMO_EXAMENES.find(x => x.id === id);
+    if (p) { p.estado='pagado'; p.fecha_pago=hoy; }
+  }
+  await cargarPagos();
+}
+
+async function marcarTorneoPagado(id) {
+  const hoy = new Date().toISOString().slice(0,10);
+  if (sb) {
+    await sb.from('torneos').update({ estado:'pagado', fecha_pago:hoy }).eq('id',id);
+  } else {
+    const p = DEMO_TORNEOS.find(x => x.id === id);
+    if (p) { p.estado='pagado'; p.fecha_pago=hoy; }
+  }
+  await cargarPagos();
+}
+
+/* ─── ELIMINAR ─── */
+async function eliminarPago(id) {
+  if (!confirm('¿Eliminar este pago?')) return;
+  if (sb) {
+    await sb.from('pagos').delete().eq('id',id);
+  } else {
+    const idx = DEMO_PAGOS.findIndex(x => x.id === id);
+    if (idx > -1) DEMO_PAGOS.splice(idx,1);
+  }
+  await cargarPagos(); actualizarDashboard();
+}
+
+async function eliminarExamen(id) {
+  if (!confirm('¿Eliminar este examen?')) return;
+  if (sb) await sb.from('examenes').delete().eq('id',id);
+  else { const idx = DEMO_EXAMENES.findIndex(x => x.id === id); if (idx > -1) DEMO_EXAMENES.splice(idx,1); }
+  await cargarPagos();
+}
+
+async function eliminarTorneo(id) {
+  if (!confirm('¿Eliminar este torneo?')) return;
+  if (sb) await sb.from('torneos').delete().eq('id',id);
+  else { const idx = DEMO_TORNEOS.findIndex(x => x.id === id); if (idx > -1) DEMO_TORNEOS.splice(idx,1); }
+  await cargarPagos();
+}
+
+/* ════════════════════════════════
+   CINTURONES
+═══════════════════════════════════ */
+const CINTURONES_ORDER = [
+  'Blanco','Amarillo Avanzado','Amarillo','Naranja','Verde',
+  'Verde Avanzado','Azul','Azul Avanzado','Marrón','Rojo',
+  'Rojo Negro','Negro','Negro 2do Dan','Negro 3er Dan'
+];
+const BELT_COLORS = {
+  'Blanco':'#E0E0E0',
+  'Amarillo Avanzado':'#ffe066',
+  'Amarillo':'#FFD700',
+  'Naranja':'#FF8C00',
+  'Verde':'#2E8B57',
+  'Verde Avanzado':'#1a6b3a',
+  'Azul':'#1565C0',
+  'Azul Avanzado':'#0d3d7a',
+  'Marrón':'#7B4A2D',
+  'Rojo':'#CC0000',
+  'Rojo Negro':'#880000',
+  'Negro':'#1A1A1A',
+  'Negro 2do Dan':'#111111',
+  'Negro 3er Dan':'#000000'
+};
+
+function cargarCinturones() {
+  const conteo = {};
+  CINTURONES_ORDER.forEach(c => conteo[c] = 0);
+  estudiantesData.forEach(e => {
+    if (e.cinturon && conteo[e.cinturon] !== undefined) conteo[e.cinturon]++;
+  });
+
+  const tbody = document.getElementById('tbody-cinturones');
+  tbody.innerHTML = CINTURONES_ORDER.map((c, i) => {
+    const color = BELT_COLORS[c] || '#ccc';
+    const border = c === 'Blanco' ? 'border:1px solid #ccc;' : '';
+    return `<tr>
+      <td>${i + 1}</td>
+      <td><span style="display:inline-flex;align-items:center;gap:8px">
+        <span style="display:inline-block;width:32px;height:12px;border-radius:3px;background:${color};${border}"></span>
+      </span></td>
+      <td>${c}</td>
+      <td><strong>${conteo[c]}</strong></td>
+    </tr>`;
+  }).join('');
+}
+
+/* ════════════════════════════════
+   DASHBOARD
+═══════════════════════════════════ */
+const actividadLog = [];
+
+function agregarActividad(texto) {
+  const hora = new Date().toLocaleTimeString('es-MX', { hour:'2-digit', minute:'2-digit' });
+  actividadLog.unshift({ texto, hora });
+  if (actividadLog.length > 8) actividadLog.pop();
+  renderActividad();
+}
+
+function renderActividad() {
+  const feed = document.getElementById('actividad-feed');
+  if (!actividadLog.length) {
+    feed.innerHTML = `<div style="text-align:center;color:var(--gris3);font-size:11px;padding:20px">Sin actividad reciente</div>`;
+    return;
+  }
+  feed.innerHTML = actividadLog.map(a => `
+    <div class="act">
+      <div class="dot" style="background:var(--rojo)"></div>
+      <div><div class="act-txt">${a.texto}</div><div class="act-t">${a.hora}</div></div>
+    </div>
+  `).join('');
+}
+
+function actualizarDashboard() {
+  // Totales
+  const activos = estudiantesData.filter(e => e.estado === 'activo').length;
+  document.getElementById('d-total').textContent = activos;
+
+  // Pagos del mes actual
+  const ahora = new Date();
+  const mesActual = `${ahora.getFullYear()}-${String(ahora.getMonth()+1).padStart(2,'0')}`;
+  const pagosMes = pagosData.filter(p => p.estado === 'pagado' && (p.fecha_pago || '').startsWith(mesActual));
+  const montoMes = pagosMes.reduce((s, p) => s + parseFloat(p.monto || 0), 0);
+
+  document.getElementById('d-pagos-mes').textContent = pagosMes.length;
+  document.getElementById('d-monto').textContent = '$' + montoMes.toLocaleString('es-MX');
+
+  const pendientes = pagosData.filter(p => p.estado === 'pendiente' || p.estado === 'vencido');
+  document.getElementById('d-pendientes').textContent = pendientes.length;
+
+  // Tabla dash pagos pendientes
+  const tbody = document.getElementById('tbody-dash-pagos');
+  const pendTop = pendientes.slice(0, 5);
+  if (!pendTop.length) {
+    tbody.innerHTML = `<tr><td colspan="4" style="text-align:center;color:var(--gris3);padding:16px">Sin pagos pendientes 🎉</td></tr>`;
+  } else {
+    tbody.innerHTML = pendTop.map(p => {
+      const nombre = p.estudiantes ? `${p.estudiantes.nombre} ${p.estudiantes.apellido}` : getNombreEst(p.estudiante_id);
+      const cls = p.estado === 'vencido' ? 'bdg-off' : 'bdg-pend';
+      return `<tr><td><strong>${nombre}</strong></td><td>${p.concepto||'—'}</td><td>$${p.monto}</td><td><span class="bdg ${cls}">${p.estado}</span></td></tr>`;
+    }).join('');
+  }
+
+  // Rank bars
+  const conteo = {};
+  CINTURONES_ORDER.forEach(c => conteo[c] = 0);
+  estudiantesData.forEach(e => { if (e.cinturon && conteo[e.cinturon] !== undefined) conteo[e.cinturon]++; });
+  const maxCount = Math.max(...Object.values(conteo), 1);
+  const barsEl = document.getElementById('rank-bars');
+  const barsData = CINTURONES_ORDER.filter(c => conteo[c] > 0);
+  if (!barsData.length) {
+    barsEl.innerHTML = `<div style="text-align:center;color:var(--gris3);font-size:11px;padding:20px">Sin datos</div>`;
+  } else {
+    barsEl.innerHTML = barsData.map(c => {
+      const pct = Math.round((conteo[c] / maxCount) * 100);
+      const color = BELT_COLORS[c] || '#ccc';
+      return `<div class="rank-row">
+        <div class="rank-label">
+          <span style="display:inline-block;width:12px;height:7px;border-radius:2px;background:${color};margin-right:5px;flex-shrink:0"></span>
+          ${c.length > 13 ? c.split('(')[0].trim() : c}
+        </div>
+        <div class="rank-track"><div class="rank-fill" style="width:${pct}%;background:${color}"></div></div>
+        <div class="rank-count">${conteo[c]}</div>
+      </div>`;
+    }).join('');
+  }
+
+  cargarCinturones();
+}
+
+/* ════════════════════════════════
+   DEMO DATA (sin Supabase)
+═══════════════════════════════════ */
+const DEMO_ESTUDIANTES = [
+  { id:1, nombre:'Carlos', apellido:'Ramírez', edad:14, cinturon:'Verde', telefono:'81-1234-5678', tutor:'Jorge Ramírez', mensualidad:350, estado:'activo', fecha_inicio:'2024-01-15' },
+  { id:2, nombre:'Sofía', apellido:'Martínez', edad:10, cinturon:'Amarillo', telefono:'81-9876-5432', tutor:'Ana Martínez', mensualidad:350, estado:'activo', fecha_inicio:'2024-03-01' },
+  { id:3, nombre:'Miguel', apellido:'López', edad:25, cinturon:'Azul', telefono:'81-5555-1234', tutor:'', mensualidad:400, estado:'activo', fecha_inicio:'2023-08-10' },
+  { id:4, nombre:'Valeria', apellido:'González', edad:8, cinturon:'Blanco', telefono:'81-2222-3333', tutor:'Pedro González', mensualidad:300, estado:'activo', fecha_inicio:'2025-01-10' },
+  { id:5, nombre:'Fernando', apellido:'Escobedo', edad:30, cinturon:'Negro (1er Dan)', telefono:'81-4444-5555', tutor:'', mensualidad:500, estado:'inactivo', fecha_inicio:'2020-06-01' },
+];
+const DEMO_PAGOS = [
+  { id:1, estudiante_id:1, concepto:'Mensualidad Mayo 2025', monto:350, metodo:'Efectivo', estado:'pagado', fecha_pago:'2025-05-02' },
+  { id:2, estudiante_id:2, concepto:'Mensualidad Mayo 2025', monto:350, metodo:'Transferencia', estado:'pendiente', fecha_pago:null },
+  { id:3, estudiante_id:3, concepto:'Mensualidad Abril 2025', monto:400, metodo:'Efectivo', estado:'vencido', fecha_pago:null },
+  { id:4, estudiante_id:4, concepto:'Mensualidad Mayo 2025', monto:300, metodo:'Efectivo', estado:'pagado', fecha_pago:'2025-05-05' },
+  { id:5, estudiante_id:1, concepto:'Examen Cinturón Verde', monto:250, metodo:'Efectivo', estado:'pagado', fecha_pago:'2025-04-20' },
+];
+
+/* ════════════════════════════════
+   INIT
+═══════════════════════════════════ */
+window.addEventListener('load', () => {
+  // Pre-fill config with hardcoded values
+  document.getElementById('cfg-url').value = SB_URL;
+  document.getElementById('cfg-key').value = SB_KEY;
+
+  // Set today's date on forms
+  const hoy = new Date().toISOString().slice(0,10);
+  document.getElementById('e-inicio').value = hoy;
+  document.getElementById('p-fecha').value = hoy;
+
+  renderActividad();
+});
+</script>
+</body>
+</html>
